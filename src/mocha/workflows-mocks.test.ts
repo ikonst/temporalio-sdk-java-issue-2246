@@ -8,7 +8,7 @@ describe('Example workflow with mocks', () => {
   let testEnv: TestWorkflowEnvironment;
 
   before(async () => {
-    testEnv = await TestWorkflowEnvironment.createLocal();
+    testEnv = await TestWorkflowEnvironment.createTimeSkipping();
   });
 
   after(async () => {
@@ -24,7 +24,11 @@ describe('Example workflow with mocks', () => {
       taskQueue,
       workflowsPath: require.resolve('../workflows'),
       activities: {
-        greet: async () => 'Hello, Temporal!',
+        greet: async () => {
+          // Note that startToCloseTimeout is '1 minute' (see workflows.ts)
+          await testEnv.sleep('59 seconds');
+          return 'Hello, Temporal!';
+        },
       },
     });
 
@@ -36,5 +40,5 @@ describe('Example workflow with mocks', () => {
       }),
     );
     assert.equal(result, 'Hello, Temporal!');
-  });
+  }).timeout(62_000);
 });
